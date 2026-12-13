@@ -262,6 +262,7 @@ import {
 } from "./ComposerAttachmentStrip";
 import { CollapsedComposerStopAction, ComposerPrimaryActions } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
+import { ComposerSkillShortcuts } from "./ComposerSkillShortcuts";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
@@ -2205,6 +2206,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     };
   };
   const readComposerSnapshotStable = useStableCallback(readComposerSnapshot);
+
+  const insertSkillShortcut = (skillName: string) => {
+    const mention = `$${skillName} `;
+    if (promptRef.current.startsWith(mention)) return;
+    applyPromptReplacement(0, 0, mention);
+  };
+  const insertSkillShortcutStable = useStableCallback(insertSkillShortcut);
 
   const dictationDisabled =
     !canOperateThread ||
@@ -4902,6 +4910,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                <ComposerSkillShortcuts
+                  skills={selectedProviderSkills}
+                  onInsertSkill={insertSkillShortcutStable}
+                />
                 <div
                   data-chat-composer-actions="right"
                   data-chat-composer-transition-actions="true"
