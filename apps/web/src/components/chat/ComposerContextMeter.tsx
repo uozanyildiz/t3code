@@ -9,7 +9,11 @@ import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { derivePromptCacheState, formatMinutes } from "./composerContextMeter.logic";
+import {
+  deriveContextTone,
+  derivePromptCacheState,
+  formatMinutes,
+} from "./composerContextMeter.logic";
 
 const RING_RADIUS = 6;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -31,10 +35,15 @@ export function ComposerContextMeter(props: {
     Date.parse(`${nowMinute}:00.000Z`),
   );
   const usedPercent = Math.round(contextWindow.usedPercentage);
+  const tone = deriveContextTone(
+    contextWindow.usedTokens,
+    usedPercent,
+    contextWindow.autoCompactThreshold,
+  );
   const toneClass =
-    usedPercent >= 90
+    tone === "error"
       ? "text-error-foreground"
-      : usedPercent >= 80
+      : tone === "warning"
         ? "text-warning-foreground"
         : "text-muted-foreground";
   const left = formatContextWindowTokens(contextWindow.remainingTokens, locale);

@@ -49,6 +49,22 @@ export function derivePromptCacheState(
   };
 }
 
+/**
+ * Warns relative to the provider's own compaction point when it reports one (Claude compacts at
+ * window minus 33k, so fixed 80/90% bands would turn red too late or never).
+ */
+export function deriveContextTone(
+  usedTokens: number,
+  usedPercent: number,
+  autoCompactThreshold: number | null | undefined,
+): "warning" | "error" | null {
+  if (autoCompactThreshold != null && autoCompactThreshold > 0) {
+    const ratio = usedTokens / autoCompactThreshold;
+    return ratio >= 1 ? "error" : ratio >= 0.9 ? "warning" : null;
+  }
+  return usedPercent >= 90 ? "error" : usedPercent >= 80 ? "warning" : null;
+}
+
 export function formatMinutes(ms: number): string {
   const minutes = Math.max(1, Math.round(Math.abs(ms) / 60_000));
   return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
