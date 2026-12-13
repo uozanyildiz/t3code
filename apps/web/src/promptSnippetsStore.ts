@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-untranslated-copy -- Default snippets are the user's own prompts, not UI copy to translate.
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 
@@ -25,9 +26,39 @@ function resolveSnippetStorage(): StateStorage {
 
 const snippetStorage = resolveSnippetStorage();
 
+// Seeded only while nothing is saved; once the list is edited, even to empty, these stay gone.
+const DEFAULT_SNIPPETS: ReadonlyArray<PromptSnippet> = [
+  {
+    id: "default-review-branch",
+    title: "Branch'i incele ve özetle",
+    text: "Güncel branch'teki değişiklikleri inceleyip bana basit bir şekilde özetler misin?",
+  },
+  {
+    id: "default-deliver-preview",
+    title: "$deliver + preview tag",
+    text: "$deliver ile işini ve PR'ını açar mısın? Preview tag'ini de ekle.",
+  },
+  {
+    id: "default-localhost",
+    title: "Localhost'ta başlat",
+    text: "Localhost'ta başlatır mısın? Adresi bana ver.",
+  },
+  {
+    id: "default-explain-simply",
+    title: "Basitçe anlat",
+    text: "Bunu daha basit anlatır mısın? Gerekirse $show-me ile göster.",
+  },
+  {
+    id: "default-main-orchestrator",
+    title: "Main orchestrator",
+    text: "Main orchestrator olarak çalış. İşi opencode go agent'larına böl, sen sadece input ve output'u review et.",
+  },
+];
+
 function readSnippets(): ReadonlyArray<PromptSnippet> {
   try {
     const raw = snippetStorage.getItem(PROMPT_SNIPPETS_STORAGE_KEY);
+    if (raw === null) return DEFAULT_SNIPPETS;
     return typeof raw === "string" ? decodePromptSnippets(JSON.parse(raw)) : [];
   } catch (error) {
     console.error("[PROMPT-SNIPPETS] Could not read saved snippets.", error);

@@ -4386,6 +4386,11 @@ export default function ChatView(props: ChatViewProps) {
                                     : composerBannerItems
                                 }
                                 resumeCompactionTokens={resumeCompactionTokens}
+                                contextMeter={{
+                                  contextWindow: activeContextWindow,
+                                  liveUsage: activeThreadLiveTokenUsage,
+                                  providerDriverKind: selectedProvider ?? null,
+                                }}
                                 keepFullHistory={keepFullHistory}
                                 onToggleKeepFullHistory={toggleKeepFullHistoryStable}
                                 sideChatAvailable={sideChat.available}

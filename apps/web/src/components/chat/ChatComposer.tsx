@@ -91,6 +91,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
 } from "react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { createPortal, flushSync } from "react-dom";
@@ -262,6 +263,7 @@ import {
 } from "./ComposerAttachmentStrip";
 import { CollapsedComposerStopAction, ComposerPrimaryActions } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
+import { ComposerContextMeter } from "./ComposerContextMeter";
 import { ComposerPromptSnippets } from "./ComposerPromptSnippets";
 import { ComposerSkillShortcuts } from "./ComposerSkillShortcuts";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
@@ -492,6 +494,7 @@ export interface ChatComposerProps {
   /** The Scroll to end button is showing just above the composer, where the level pill floats. */
   scrollToEndShown?: boolean;
   resumeCompactionTokens: number | null;
+  contextMeter: ComponentProps<typeof ComposerContextMeter>;
   keepFullHistory: boolean;
   onToggleKeepFullHistory: () => void;
   onUsageLimitsCommand?: (() => void) | undefined;
@@ -4925,6 +4928,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   skills={selectedProviderSkills}
                   onInsertSkill={insertSkillShortcutStable}
                 />
+                <ComposerContextMeter {...props.contextMeter} />
                 <div
                   data-chat-composer-actions="right"
                   data-chat-composer-transition-actions="true"
