@@ -6,16 +6,15 @@ import { ClockAlertIcon } from "lucide-react";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
+import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import {
-  derivePromptCacheState,
-  formatMinutes,
-  PROMPT_CACHE_EXPIRY_WARNING_MS,
-  type PromptCacheState,
-} from "./composerContextMeter.logic";
+import { derivePromptCacheState, formatMinutes } from "./composerContextMeter.logic";
 
-/** Footer chip with the conversation's context use and its prompt cache countdown. */
+const RING_RADIUS = 6;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+/** Footer ring with the conversation's context use; a clock appears once the prompt cache expired. */
 export function ComposerContextMeter(props: {
   readonly contextWindow: ContextWindowSnapshot | null;
   readonly liveUsage: OrchestrationV2ProviderTurnTokenUsage | null;
@@ -24,89 +23,76 @@ export function ComposerContextMeter(props: {
   const locale = useFormattingLocale();
   const nowMinute = useNowMinute();
   const { contextWindow } = props;
-  if (contextWindow === null) return null;
+  if (contextWindow === null || contextWindow.usedPercentage === null) return null;
 
   const cache = derivePromptCacheState(
     props.liveUsage,
     props.providerDriverKind,
     Date.parse(`${nowMinute}:00.000Z`),
   );
-  const maxTokens =
-    contextWindow.maxTokens != null && contextWindow.maxTokens > 0 ? contextWindow.maxTokens : null;
-  const usedPercent =
-    contextWindow.usedPercentage === null ? null : Math.round(contextWindow.usedPercentage);
-  const cacheNeedsAttention =
-    cache.kind === "expired" ||
-    (cache.kind === "warm" && cache.remainingMs <= PROMPT_CACHE_EXPIRY_WARNING_MS);
-  const tone =
-    usedPercent !== null && usedPercent >= 90
-      ? "error"
-      : (usedPercent !== null && usedPercent >= 80) || cacheNeedsAttention
-        ? "warning"
-        : null;
-  const used = formatContextWindowTokens(contextWindow.usedTokens, locale);
-  const label =
-    maxTokens === null ? used : `${used} / ${formatContextWindowTokens(maxTokens, locale)}`;
+  const usedPercent = Math.round(contextWindow.usedPercentage);
+  const toneClass =
+    usedPercent >= 90
+      ? "text-error-foreground"
+      : usedPercent >= 80
+        ? "text-warning-foreground"
+        : "text-muted-foreground";
+  const left = formatContextWindowTokens(contextWindow.remainingTokens, locale);
+  const cacheLine =
+    cache.kind === "unknown"
+      ? null
+      : cache.kind === "expired"
+        ? "Cache expired"
+        : `Cache ${cache.estimated ? "~" : ""}${formatMinutes(cache.remainingMs)}`;
 
   return (
     <SharedTooltipTrigger
       render={
         <Button
           type="button"
-          variant={
-            tone === "error"
-              ? "ghost-destructive"
-              : tone === "warning"
-                ? "ghost-warning"
-                : "ghost-muted"
-          }
+          variant="ghost-muted"
           size="xs"
           data-chat-composer-context-meter="true"
-          aria-label={`Context ${label}${cacheNeedsAttention ? ", prompt cache needs attention" : ""}`}
+          aria-label={`${usedPercent}% context used${cache.kind === "expired" ? ", prompt cache expired" : ""}`}
         />
       }
       label={
         <span className="grid gap-0.5">
-          <span className="text-foreground">
-            {usedPercent !== null ? `Context: ${usedPercent}% used` : `Context: ${used} tokens`}
-          </span>
-          {maxTokens !== null ? (
-            <span className="text-muted-foreground">
-              {`${contextWindow.usedTokens.toLocaleString(locale)} of ${maxTokens.toLocaleString(locale)} tokens, ${(contextWindow.remainingTokens ?? 0).toLocaleString(locale)} left`}
+          <span>{`${usedPercent}% · ${left} left`}</span>
+          {cacheLine !== null ? (
+            <span
+              className={
+                cache.kind === "expired" ? "text-warning-foreground" : "text-muted-foreground"
+              }
+            >
+              {cacheLine}
             </span>
           ) : null}
-          {contextWindow.autoCompactThreshold != null ? (
-            <span className="text-muted-foreground">
-              {`Auto-compacts at ${formatContextWindowTokens(contextWindow.autoCompactThreshold, locale)}`}
-            </span>
-          ) : null}
-          <span
-            className={cacheNeedsAttention ? "text-warning-foreground" : "text-muted-foreground"}
-          >
-            {describeCache(cache, contextWindow.usedTokens, locale)}
-          </span>
         </span>
       }
     >
-      {cacheNeedsAttention ? <ClockAlertIcon /> : null}
-      <span className="tabular-nums">{label}</span>
+      {cache.kind === "expired" ? <ClockAlertIcon className="text-warning-foreground" /> : null}
+      <span className={cn("tabular-nums", toneClass)}>{`${usedPercent}%`}</span>
+      <svg viewBox="0 0 16 16" aria-hidden className={cn("-rotate-90", toneClass)}>
+        <circle
+          cx="8"
+          cy="8"
+          r={RING_RADIUS}
+          fill="none"
+          strokeWidth="2"
+          className="stroke-border"
+        />
+        <circle
+          cx="8"
+          cy="8"
+          r={RING_RADIUS}
+          fill="none"
+          strokeWidth="2"
+          strokeLinecap="round"
+          stroke="currentColor"
+          strokeDasharray={`${(RING_CIRCUMFERENCE * Math.min(100, usedPercent)) / 100} ${RING_CIRCUMFERENCE}`}
+        />
+      </svg>
     </SharedTooltipTrigger>
   );
-}
-
-function describeCache(
-  cache: PromptCacheState,
-  usedTokens: number,
-  locale: string | undefined,
-): string {
-  if (cache.kind === "unknown") return "Prompt cache: unknown for this provider";
-  const suffix = cache.estimated ? " (estimated)" : "";
-  if (cache.kind === "warm") {
-    const at = new Date(cache.expiresAtMs).toLocaleTimeString(locale, {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    return `Prompt cache: expires in ${formatMinutes(cache.remainingMs)}, at ${at}${suffix}`;
-  }
-  return `Prompt cache: expired ${formatMinutes(cache.remainingMs)} ago${suffix}. The next message re-reads ${formatContextWindowTokens(usedTokens, locale)} tokens without cache.`;
 }

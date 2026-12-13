@@ -13,8 +13,6 @@ const ESTIMATED_PROMPT_CACHE_TTL_MS: Readonly<Record<string, number>> = {
   opencode: 5 * 60_000,
 };
 
-export const PROMPT_CACHE_EXPIRY_WARNING_MS = 5 * 60_000;
-
 export type PromptCacheState =
   | { readonly kind: "unknown" }
   | {
