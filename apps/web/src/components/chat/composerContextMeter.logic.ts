@@ -9,8 +9,8 @@ const ESTIMATED_PROMPT_CACHE_TTL_MS: Readonly<Record<string, number>> = {
   claudeAgent: 60 * 60_000,
   // OpenAI documents a 30-minute minimum lifetime for current models.
   codex: 30 * 60_000,
-  // OpenCode's TTL is per model; its cache warming assumes about 5 minutes when a model sets none.
-  opencode: 5 * 60_000,
+  // OpenCode sends no TTL, so the endpoint decides; the user's OpenCode Go setup keeps about an hour.
+  opencode: 60 * 60_000,
 };
 
 export type PromptCacheState =
