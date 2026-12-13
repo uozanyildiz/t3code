@@ -262,6 +262,7 @@ import {
 } from "./ComposerAttachmentStrip";
 import { CollapsedComposerStopAction, ComposerPrimaryActions } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
+import { ComposerPromptSnippets } from "./ComposerPromptSnippets";
 import { ComposerSkillShortcuts } from "./ComposerSkillShortcuts";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
@@ -2213,6 +2214,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     applyPromptReplacement(0, 0, mention);
   };
   const insertSkillShortcutStable = useStableCallback(insertSkillShortcut);
+
+  const insertSnippetText = (text: string) => {
+    const { value, expandedCursor } = readComposerSnapshot();
+    const needsSpace = expandedCursor > 0 && !/\s$/.test(value.slice(0, expandedCursor));
+    applyPromptReplacement(expandedCursor, expandedCursor, needsSpace ? ` ${text}` : text);
+  };
+  const insertSnippetTextStable = useStableCallback(insertSnippetText);
 
   const dictationDisabled =
     !canOperateThread ||
@@ -4910,6 +4918,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                <div className="me-0.5">
+                  <ComposerPromptSnippets onInsertText={insertSnippetTextStable} />
+                </div>
                 <ComposerSkillShortcuts
                   skills={selectedProviderSkills}
                   onInsertSkill={insertSkillShortcutStable}
